@@ -717,6 +717,16 @@ func ShowRedactedConfig() {
 
 // EditConfig edits the config file interactively
 func EditConfig(ctx context.Context) (err error) {
+	// IsEncrypted is only valid once the config has been loaded
+	LoadedData()
+	if !IsEncrypted() {
+		// Unlike os.Stderr this isn't redirected to the log by --log-file
+		_, _ = fmt.Fprint(PasswordPromptOutput, `WARNING: Your configuration is not encrypted, so anyone who can read it can use
+any logins stored in it. Set a configuration password to protect them. See
+https://rclone.org/docs/#configuration-encryption for details.
+
+`)
+	}
 	for {
 		haveRemotes := len(LoadedData().GetSectionList()) != 0
 		what := []string{"eEdit existing remote", "nNew remote", "dDelete remote", "rRename remote", "cCopy remote", "sSet configuration password", "qQuit config"}

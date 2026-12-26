@@ -3357,6 +3357,10 @@ To add a password to your rclone configuration, execute `rclone config`.
 
 ```console
 $ rclone config
+WARNING: Your configuration is not encrypted, so anyone who can read it can use
+any logins stored in it. Set a configuration password to protect them. See
+https://rclone.org/docs/#configuration-encryption for details.
+
 Current remotes:
 
 e) Edit existing remote

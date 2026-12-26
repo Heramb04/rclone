@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/rclone/rclone/fs"
@@ -189,6 +190,39 @@ func TestNewRemoteName(t *testing.T) {
 	})
 
 	assert.Equal(t, "newname", config.NewRemoteName())
+}
+
+func TestEditConfigWarnsIfNotEncrypted(t *testing.T) {
+	defer testConfigFile(t, simpleOptions, "warn.conf")()
+
+	// getWarning returns the warning EditConfig prints, if any, when
+	// it is the first thing to load the config
+	getWarning := func() string {
+		out, err := os.Create(filepath.Join(t.TempDir(), "out"))
+		require.NoError(t, err)
+		oldOutput := config.PasswordPromptOutput
+		config.PasswordPromptOutput = out
+		defer func() { config.PasswordPromptOutput = oldOutput }()
+		config.ClearConfigPassword()
+		configfile.Install()
+		config.ReadLine = makeReadLine([]string{"q"})
+		require.NoError(t, config.EditConfig(context.Background()))
+		require.NoError(t, out.Close())
+		warning, err := os.ReadFile(out.Name())
+		require.NoError(t, err)
+		return string(warning)
+	}
+
+	assert.Contains(t, getWarning(), "Your configuration is not encrypted")
+
+	// Having a password available doesn't mean the config is encrypted
+	t.Setenv("RCLONE_CONFIG_PASS", "asdf")
+	assert.Contains(t, getWarning(), "Your configuration is not encrypted")
+
+	require.NoError(t, config.SetConfigPassword("asdf"))
+	defer config.ClearConfigPassword()
+	config.SaveConfig()
+	assert.Empty(t, getWarning())
 }
 
 func TestCreateUpdatePasswordRemote(t *testing.T) {
